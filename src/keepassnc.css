@@ -205,7 +205,7 @@ details > summary.card-title { cursor: pointer; list-style: none; margin: 0; } d
 .login-more > summary { cursor: pointer; width: fit-content; color: var(--muted); font-size: 12.5px; font-weight: 500; }
 .login { --placeholder: color-mix(in srgb, var(--muted) 62%, var(--surface)); } .login input::placeholder { color: var(--placeholder); opacity: 1; } /* clearly a placeholder, not a real value */
 .login .pw-row { margin-block: 14px; }
-.login #master { border-width: 2px; padding-left: 11px; } .login #master:focus { border-color: var(--ring); box-shadow: 0 0 0 1px var(--surface), 0 0 0 4px color-mix(in srgb, var(--ring) 18%, transparent); } /* gold edge, a hairline of card colour, a soft gold halo: navy at 24% turned grey on the cream */
+.login #master { border-width: 1.5px; padding-left: 11.5px; } .login #master:focus { border-color: var(--ring); box-shadow: 0 0 0 1px var(--surface), 0 0 0 4px color-mix(in srgb, var(--ring) 18%, transparent); } /* gold edge, a hairline of card colour, a soft gold halo: navy at 24% turned grey on the cream */
 /* Where there is room (wide windows, in Nextcloud and on the web page alike) the master password field is a little taller and rounder, but it stays inside the form: a field that reaches over the card's edge looks like a CSS error. */
 .login-card { container-type: inline-size; }
 @container (min-width: 600px) {
