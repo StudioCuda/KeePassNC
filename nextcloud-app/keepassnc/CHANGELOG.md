@@ -4,6 +4,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-01
+
 ### Changed
 - The focus frame around the master password field is gold now, with a hairline gap and a soft halo, instead of navy on a navy shadow that looked grey on the cream background.
 - The seconds in the TOTP timer ring are centred by their digits, without tracking or line slack.
