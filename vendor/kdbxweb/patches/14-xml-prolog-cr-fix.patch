@@ -1,0 +1,33 @@
+diff --git a/lib/utils/xml-utils.ts b/lib/utils/xml-utils.ts
+index 1538ebd..81c2f5a 100644
+--- a/lib/utils/xml-utils.ts
++++ b/lib/utils/xml-utils.ts
+@@ -51,6 +51,9 @@ export function parse(xml: string): Document {
+     let doc;
+     // eslint-disable-next-line no-control-regex
+     xml = xml.replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F]/g, ""); // Tab (0x09) ist in XML 1.0 erlaubt und muss erhalten bleiben (Upstream entfernte es faelschlich)
++    // Files saved by 1.2.0 to 1.3.1 in Firefox on Windows have "&#13;" between the XML declaration and the root element, which is not
++    // well-formed (see serialize). Key and data are fine, so such a file opens, and the next save writes it properly.
++    xml = xml.replace(/^(\s*<\?xml[^>]*\?>)(?:&#13;)+/, '$1');
+     try {
+         doc = parser.parseFromString(xml, 'application/xml');
+     } catch (e) {
+@@ -73,9 +76,15 @@ export function serialize(doc: Document, prettyPrint = false): string {
+     }
+     let xml = createXMLSerializer().serializeToString(doc);
+     // A raw CR in text would come back as LF (XML line-end normalization turns CR LF into LF on every read), so field values
+-    // written with CR LF (Windows tools, pykeepass) lost it on the first save. Written as a character reference it stays. A raw
+-    // CR can only be part of a value here: the serializer and the pretty-printer only ever add LF.
+-    xml = xml.replace(/\r/g, '&#13;');
++    // written with CR LF (Windows tools, pykeepass) lost it on the first save. Written as a character reference it stays. Inside
++    // the root element a raw CR can only be part of a value: the pretty-printer only ever adds LF. Outside it the serializer may
++    // add the platform's line break (Firefox on Windows puts CR LF after the XML declaration), and a character reference there is
++    // not well-formed XML, so the prolog and anything after the root element are left alone.
++    const rootStart = xml.search(/<[^?!]/);
++    const rootEnd = xml.lastIndexOf('>') + 1;
++    if (rootStart >= 0 && rootEnd > rootStart) {
++        xml = xml.slice(0, rootStart) + xml.slice(rootStart, rootEnd).replace(/\r/g, '&#13;') + xml.slice(rootEnd);
++    }
+     if (prettyPrint && xml.startsWith('<?')) {
+         xml = xml.replace(/^(<\?.*?\?>)</, '$1\n<');
+     }
