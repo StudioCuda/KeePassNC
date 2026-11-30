@@ -8,6 +8,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The focus frame around the master password field is gold now, with a hairline gap and a soft halo, instead of navy on a navy shadow that looked grey on the cream background.
 - The seconds in the TOTP timer ring are centred by their digits, without tracking or line slack.
 
+### Fixed
+- Saving in Firefox on Windows wrote a file that neither KeePassNC nor KeePassXC could open ("damaged or incomplete", "No root group"). That Firefox puts a Windows line break after the XML declaration, and the fix for CR LF in field values from 1.2.0 turned it into something XML doesn't allow there. Values with CR LF still keep their CR; the line break after the declaration is left alone. Files saved that way by 1.2.0 to 1.3.1 open again, and the next save writes them properly.
+
 ## [1.3.1] - 2026-11-24
 
 ### Added
