@@ -465,6 +465,21 @@ async function main() {
         return `ohne Token ${r.noTok}, anonym ${anon.status}`;
     });
 
+    await step('PWA: Manifest ist ohne Anmeldung erreichbar (der Browser holt es ohne Cookies), verweist auf die App-Seite, und die Icons laden', async () => {
+        const r = await fetch(`${BASE}/index.php/apps/keepassnc/manifest.webmanifest`, { redirect: 'manual' });
+        expect(r.status === 200, 'Manifest: Status ' + r.status);
+        expect(/manifest\+json/.test(r.headers.get('content-type') || ''), 'Content-Type ' + r.headers.get('content-type'));
+        const m = await r.json();
+        expect(m.display === 'standalone' && m.start_url === m.scope && m.start_url.endsWith('/apps/keepassnc/'), 'start_url/scope: ' + m.start_url + ' / ' + m.scope);
+        expect(m.icons.length === 3, 'Icons: ' + JSON.stringify(m.icons));
+        for (const i of m.icons) {
+            const img = await fetch(new URL(i.src, BASE + '/'), { redirect: 'manual' });
+            expect(img.status === 200 && /image\/png/.test(img.headers.get('content-type') || ''), `Icon ${i.src}: ${img.status} ${img.headers.get('content-type')}`);
+        }
+        const html = await (await fetch(`${BASE}/index.php/apps/keepassnc/`, { headers: davAuth, redirect: 'manual' })).text();
+        expect(/<link rel="manifest" href="[^"]*\/apps\/keepassnc\/manifest\.webmanifest">/.test(html), 'Seite verlinkt das Manifest nicht');
+    });
+
     await step('Abmelden/Fremder Benutzer: ohne Sitzung kein Zugriff auf die App-Seite', async () => {
         const anon = await fetch(`${BASE}/index.php/apps/keepassnc/`, { redirect: 'manual' });
         expect([302, 303, 401, 403].includes(anon.status), 'Status ' + anon.status);

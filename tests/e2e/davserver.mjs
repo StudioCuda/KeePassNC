@@ -15,6 +15,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { MANIFEST_PATH, serveManifest } from './nc-replica.mjs';
 
 export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-secret', port = 0, nc = null, ncId = user, cors = false, fault = null }) {
     const log = [];
@@ -25,7 +26,7 @@ export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-sec
     const badEtag = (file) => path.basename(file).startsWith('badetag-'); // a proxy in front rewrites the ETag in the answer: our If-Match never matches
     const etagOut = (file, buf) => (badEtag(file) ? `"proxy-${etagOf(buf).slice(1)}` : etagOf(buf));
     const noEtag = (file) => path.basename(file).startsWith('noetag-'); // behaves like a server (or proxy) that sends no ETag and ignores If-Match
-    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
     /** The store itself, once the request is in (body: what a PUT sent) and the fault, if any, has had its say. */
     function serveDav(req, res, url, file, body, fault) {
@@ -132,14 +133,15 @@ export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-sec
             });
             return;
         }
+        if (nc && url.pathname === MANIFEST_PATH) { serveManifest(res, '/'); return; }
         if (nc && url.pathname === '/index.php/apps/keepassnc/') {
             const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             const vars = { __SW_URL__: '', __PEPPER_URL__: '', __DAV_BASE__: '/dav', __CSRF_URL__: '/index.php/csrftoken', __FILES_URL__: '/index.php/apps/files/',
-                __USER__: 'anna', __FILE__: url.searchParams.get('open') || '', __NEW__: url.searchParams.get('new') || '', __CSS__: '/keepassnc.css', __JS__: '/keepassnc.js', __ICON__: '/icon.svg', __TOUCH__: '/apple-touch-icon.png',
+                __USER__: 'anna', __FILE__: url.searchParams.get('open') || '', __NEW__: url.searchParams.get('new') || '', __CSS__: '/keepassnc.css', __JS__: '/keepassnc.js', __ICON__: '/icon.svg', __TOUCH__: '/apple-touch-icon.png', __MANIFEST__: '/index.php/apps/keepassnc/manifest.webmanifest',
                 __LANG__: 'de', __NC_COLOR__: '', __NC_THEMES__: '', __NC_NAV__: '' };
             let html = fs.readFileSync(nc.template, 'utf8');
             for (const [k, v] of Object.entries(vars)) html = html.split(k).join(esc(v));
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" }).end(html);
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'" }).end(html);
             return;
         }
         if (nc && url.pathname === '/index.php/csrftoken') { res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token: 'tok-test' })); return; }

@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser, waitOpened, openTrace } from '../browser.mjs';
 import { createKeyfileStore, limits as kfLimits } from '../../src/keyfile-store.js';
+import { MANIFEST_PATH, serveManifest } from './nc-replica.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const app = path.join(root, 'nextcloud-app/keepassnc');
@@ -30,14 +31,15 @@ function startNc() {
         const user = /(?:^|;\s*)sess=([a-z]+)/.exec(req.headers.cookie || '')?.[1] || null;
         const p = decodeURIComponent(url.pathname);
         srv.log.push(`${req.method} ${p} ${user || '-'}`);
+        if (p === MANIFEST_PATH) { serveManifest(res, '/apps/keepassnc/img/'); return; }
         if (p === '/index.php/apps/keepassnc/') {
             if (!user) { res.writeHead(302, { Location: '/login' }).end(); return; }
             const vars = { __SW_URL__: '', __PEPPER_URL__: '/index.php/apps/keepassnc/api/kf-pepper', __DAV_BASE__: `/remote.php/dav/files/${user}`, __CSRF_URL__: '/index.php/csrftoken',
-                __FILES_URL__: '/index.php/apps/files/', __USER__: user, __FILE__: FILE, __NEW__: url.searchParams.get('new') || '', __CSS__: '/apps/keepassnc/css/keepassnc.css', __ICON__: '/apps/keepassnc/img/favicon.svg', __TOUCH__: '/apps/keepassnc/img/apple-touch-icon.png', __JS__: '/apps/keepassnc/js/keepassnc.js', __LANG__: 'de',
+                __FILES_URL__: '/index.php/apps/files/', __USER__: user, __FILE__: FILE, __NEW__: url.searchParams.get('new') || '', __CSS__: '/apps/keepassnc/css/keepassnc.css', __ICON__: '/apps/keepassnc/img/favicon.svg', __TOUCH__: '/apps/keepassnc/img/apple-touch-icon.png', __MANIFEST__: '/index.php/apps/keepassnc/manifest.webmanifest', __JS__: '/apps/keepassnc/js/keepassnc.js', __LANG__: 'de',
                 __NC_COLOR__: '', __NC_THEMES__: '', __NC_NAV__: '' };
             let html = fs.readFileSync(path.join(app, 'templates/page.html'), 'utf8');
             for (const [k, v] of Object.entries(vars)) html = html.split(k).join(esc(v));
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" }).end(html);
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'" }).end(html);
             return;
         }
         if (p.startsWith('/apps/keepassnc/')) {

@@ -34,7 +34,7 @@ The app is tested against Nextcloud 34 and 35 (PHP 8.3) and kept an eye on again
 - `nextcloud-app/keepassnc/` the Nextcloud wrapper
 - `tests/` the safety net
 - `tools/make-showcase.py` (made-up data) and `tools/shots.mjs` make the README screenshots
-- `src/brand.js` is the one drawing of the shield with the keyhole. `node tools/make-brand.mjs` makes the app icon, the favicon and the touch icon from it (`--png` renders the touch icon, needs Chromium); `tests/unit/brand.test.mjs` checks they match
+- `src/brand.js` is the one drawing of the shield with the keyhole. `node tools/make-brand.mjs` makes the app icon, the favicon, the touch icon and the install icons from it (`--png` renders the PNGs, needs Chromium); `tests/unit/brand.test.mjs` checks they match
 
 ## Standalone page
 
