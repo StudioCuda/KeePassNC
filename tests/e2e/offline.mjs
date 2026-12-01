@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { launchBrowser, knownFetchNoise, uncaughtWatch, plainWebdav } from '../browser.mjs';
+import { launchBrowser, browserName, knownFetchNoise, uncaughtWatch, plainWebdav } from '../browser.mjs';
 import { startServer } from './davserver.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -75,6 +75,23 @@ async function main() {
         expect(await syncState() === 'synced', 'Zustand: ' + await syncState());
         const cached = await page.evaluate(async () => (await (await caches.open('kpnc-app-v1')).keys()).map((r) => r.url));
         expect(cached.some((u) => /\/keepassnc-argon2\.js$/.test(u)), 'Argon2-Worker fehlt im App-Cache: ' + cached.join(', '));
+    });
+
+    await step('Installierbar (PWA): Manifest ist verlinkt, laedt unter der CSP, Icons sind erreichbar', async () => {
+        const link = await page.evaluate(() => document.querySelector('link[rel=manifest]')?.href || '');
+        expect(link === `${base}/manifest.webmanifest`, 'link rel=manifest zeigt auf ' + link);
+        const res = await page.request.get(link);
+        expect(res.ok() && /manifest\+json/.test(res.headers()['content-type'] || ''), `Manifest: ${res.status()} ${res.headers()['content-type']}`);
+        const m = await res.json();
+        expect(m.display === 'standalone' && m.start_url && m.name === 'KeePassNC', 'Manifest unvollstaendig: ' + JSON.stringify(m).slice(0, 200));
+        for (const i of m.icons) expect((await page.request.get(new URL(i.src, link).href)).ok(), 'Icon fehlt: ' + i.src);
+        if (browserName === 'chromium') {
+            // Chromium holds the manifest back until someone asks; asking over CDP makes it fetch it (and run into the CSP, if that blocks it).
+            const cdp = await ctx.newCDPSession(page);
+            const r = await cdp.send('Page.getAppManifest');
+            expect(!r.errors?.length && r.data, 'Chromium meldet Manifest-Fehler: ' + JSON.stringify(r.errors));
+        }
+        return `${m.icons.length} Icons`;
     });
 
     await step('Serverausfall: Seite startet trotzdem (Service Worker), Anmeldung oeffnet die Offline-Kopie', async () => {

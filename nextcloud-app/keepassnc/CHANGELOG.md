@@ -4,6 +4,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- KeePassNC can be installed as an app: Chrome, Edge and co. offer "Install" in the address bar, Safari has "Add to Dock" and "Add to Home Screen". It then opens in its own window without browser bars. This works for the Nextcloud app and for the standalone page (needs HTTPS), and nothing about how your data is handled changes.
+
 ## [1.3.2] - 2026-12-01
 
 ### Changed

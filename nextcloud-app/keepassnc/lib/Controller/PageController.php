@@ -77,6 +77,12 @@ class PageController extends Controller {
 		}
 
 		try {
+			$manifestUrl = $this->urlGenerator->linkToRoute('keepassnc.page.manifest');
+		} catch (\Throwable) {
+			$manifestUrl = '';
+		}
+
+		try {
 			$pepperUrl = $this->urlGenerator->linkToRoute('keepassnc.pepper.get');
 		} catch (\Throwable) {
 			$pepperUrl = '';
@@ -105,6 +111,7 @@ class PageController extends Controller {
 
 		$vars = [
 			'__SW_URL__' => $swUrl,
+			'__MANIFEST__' => $manifestUrl,
 			'__PEPPER_URL__' => $pepperUrl,
 			'__DAV_BASE__' => $davBase,
 			'__CSRF_URL__' => $indexPhp . '/csrftoken',
@@ -142,6 +149,43 @@ class PageController extends Controller {
 	public function sw(): Response {
 		$js = (string)file_get_contents(__DIR__ . '/../../js/sw.js');
 		$response = new DataDisplayResponse($js, 200, ['Content-Type' => 'text/javascript; charset=utf-8']);
+		$response->addHeader('Cache-Control', 'no-cache');
+		$response->setContentSecurityPolicy($this->contentSecurityPolicy());
+		return $response;
+	}
+
+	/**
+	 * Web app manifest ("Install app" in the browser). Public like the service worker: the browser fetches it without cookies, and
+	 * it holds nothing but addresses and the app's name, the same for everyone.
+	 */
+	#[PublicPage]
+	#[NoCSRFRequired]
+	public function manifest(): Response {
+		$webroot = $this->urlGenerator->getWebroot();
+		$version = $this->appManager->getAppVersion(Application::APP_ID);
+		$icon = fn (string $file): string => UrlHelper::withoutDuplicateWebroot($this->urlGenerator->linkTo(Application::APP_ID, 'img/' . $file), $webroot) . '?v=' . $version;
+		try {
+			$start = $this->urlGenerator->linkToRoute('keepassnc.page.index');
+		} catch (\Throwable) {
+			$start = rtrim($this->urlGenerator->linkTo('', 'index.php'), '/') . '/apps/' . Application::APP_ID . '/';
+		}
+		$manifest = [
+			'id' => $start,
+			'name' => 'KeePassNC',
+			'short_name' => 'KeePassNC',
+			'description' => 'Opens KeePass (KDBX) files in the browser. Decryption happens on your device only.',
+			'start_url' => $start,
+			'scope' => $start,
+			'display' => 'standalone',
+			'background_color' => '#0b1f3b',
+			'theme_color' => '#0b1f3b',
+			'icons' => [
+				['src' => $icon('icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+				['src' => $icon('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+				['src' => $icon('icon-maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+			],
+		];
+		$response = new DataDisplayResponse((string)json_encode($manifest, JSON_UNESCAPED_SLASHES), 200, ['Content-Type' => 'application/manifest+json; charset=utf-8']);
 		$response->addHeader('Cache-Control', 'no-cache');
 		$response->setContentSecurityPolicy($this->contentSecurityPolicy());
 		return $response;
