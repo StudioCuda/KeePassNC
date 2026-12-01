@@ -7,10 +7,11 @@ import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser, browserName } from '../browser.mjs';
 import { deriveAccent, contrast, NC_DEFAULT_COLOR } from '../../src/theme.js';
+import { MANIFEST_PATH, serveManifest } from './nc-replica.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const app = path.join(root, 'nextcloud-app/keepassnc');
-const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'";
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
@@ -36,6 +37,7 @@ function start() {
     const server = http.createServer((req, res) => {
         const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
         srv.log.push(`${req.method} ${req.url}`);
+        if (p === MANIFEST_PATH) { serveManifest(res, '/apps/keepassnc/img/'); return; }
         if (p === '/index.php/apps/keepassnc/') {
             const vars = { __SW_URL__: '', __PEPPER_URL__: '', __DAV_BASE__: '/remote.php/dav/files/anna', __CSRF_URL__: '/index.php/csrftoken', __FILES_URL__: '/index.php/apps/files/',
                 __USER__: 'anna', __FILE__: '', __NEW__: '', __CSS__: '/apps/keepassnc/css/keepassnc.css', __ICON__: '/apps/keepassnc/img/favicon.svg', __TOUCH__: '/apps/keepassnc/img/apple-touch-icon.png', __MANIFEST__: '/index.php/apps/keepassnc/manifest.webmanifest', __JS__: '/apps/keepassnc/js/keepassnc.js', __LANG__: 'de',

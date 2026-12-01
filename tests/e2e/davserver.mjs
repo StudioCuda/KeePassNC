@@ -15,6 +15,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { MANIFEST_PATH, serveManifest } from './nc-replica.mjs';
 
 export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-secret', port = 0, nc = null, ncId = user, cors = false, fault = null }) {
     const log = [];
@@ -132,6 +133,7 @@ export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-sec
             });
             return;
         }
+        if (nc && url.pathname === MANIFEST_PATH) { serveManifest(res, '/'); return; }
         if (nc && url.pathname === '/index.php/apps/keepassnc/') {
             const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             const vars = { __SW_URL__: '', __PEPPER_URL__: '', __DAV_BASE__: '/dav', __CSRF_URL__: '/index.php/csrftoken', __FILES_URL__: '/index.php/apps/files/',
@@ -139,7 +141,7 @@ export function startServer({ webRoot, davRoot, user = 'tester', pass = 'app-sec
                 __LANG__: 'de', __NC_COLOR__: '', __NC_THEMES__: '', __NC_NAV__: '' };
             let html = fs.readFileSync(nc.template, 'utf8');
             for (const [k, v] of Object.entries(vars)) html = html.split(k).join(esc(v));
-            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'" }).end(html);
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'" }).end(html);
             return;
         }
         if (nc && url.pathname === '/index.php/csrftoken') { res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token: 'tok-test' })); return; }
