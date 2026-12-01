@@ -20,8 +20,11 @@ function xc(dav, cmd, ...args) {
         return execFileSync('keepassxc-cli', [cmd, '-q', ...args, file], { input: PW + '\n', stdio: ['pipe', 'pipe', 'pipe'] }).toString();
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
-/** Everything KeePassXC sees in the file, one sorted line per entry and group ("Recycle Bin/Work/Mail"). */
-const xcTree = (dav) => xc(dav, 'ls', '-R', '-f').split('\n').filter(Boolean).sort();
+/**
+ * Everything KeePassXC sees in the file, one sorted line per entry and group ("Recycle Bin/Work/Mail"). On Windows keepassxc-cli ends
+ * lines with CR LF and writes the placeholder of an empty group in the system language ("[leer]"); both are evened out here.
+ */
+const xcTree = (dav) => xc(dav, 'ls', '-R', '-f').split(/\r?\n/).filter(Boolean).map((l) => l.replace(/\/\[[^\]/]+\]$/, '/[empty]')).sort();
 /** The recycle bin setting as KeePassXC reads it ("True"/"False"). */
 const xcBinSetting = (dav) => /<RecycleBinEnabled>([^<]*)<\/RecycleBinEnabled>/.exec(xc(dav, 'export', '-f', 'xml'))?.[1];
 
