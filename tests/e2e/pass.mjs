@@ -1,5 +1,6 @@
 // Generator page (web-generator/): generates passwords, follows the browser language, can be switched, copies, and the strict CSP
-// (connect-src 'none') holds: no request except the own files, no CSP violations, no page errors.
+// (connect-src 'none') holds: no request except the own files, no CSP violations, no page errors. Also: installable (manifest) and
+// starts without a connection (service worker).
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
@@ -7,14 +8,20 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser, knownEngineNoise, uncaughtWatch, webkitCspWatch } from '../browser.mjs';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web-generator');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = http.createServer((req, res) => {
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+// The CSP headers come from the shipped .htaccess, so the test runs under the real policy: the page's, and the service worker's own
+const htaccess = fs.readFileSync(path.join(dir, '.htaccess'), 'utf8');
+const cspOf = (s) => /Header always set Content-Security-Policy "([^"]*)"/.exec(s)?.[1];
+const CSP = { sw: cspOf(/<Files "sw\.js">([\s\S]*?)<\/Files>/.exec(htaccess)[1]), page: cspOf(htaccess.replace(/<Files "sw\.js">[\s\S]*?<\/Files>/, '')) };
+const handler = (req, res) => {
     const f = path.join(dir, req.url === '/' ? 'index.html' : decodeURIComponent(req.url.split('?')[0]));
     if (!f.startsWith(dir) || !fs.existsSync(f)) { res.writeHead(404).end(); return; }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }).end(fs.readFileSync(f));
-});
+    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'content-security-policy': path.basename(f) === 'sw.js' ? CSP.sw : CSP.page }).end(fs.readFileSync(f));
+};
+let server = http.createServer(handler);
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const port = server.address().port;
+const base = `http://127.0.0.1:${port}/`;
 
 const results = [];
 async function step(name, fn) {
@@ -128,6 +135,46 @@ await step('Options are remembered in this browser', async () => {
 await step('Works without storage', async () => {
     const { ctx, page } = await open('en-GB', { init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } });
     expect((await preview(page)).trim().length > 0, 'ohne Speicher keine Anzeige');
+    await ctx.close();
+});
+await step('Installable: the manifest is linked, loads under the CSP, and its icons exist', async () => {
+    const { ctx, page } = await open('en-GB');
+    const link = await page.evaluate(() => document.querySelector('link[rel=manifest]')?.href || '');
+    expect(link === base + 'manifest.webmanifest', 'link rel=manifest zeigt auf ' + link);
+    const res = await page.request.get(link);
+    expect(res.ok() && /manifest\+json/.test(res.headers()['content-type'] || ''), `Manifest: ${res.status()} ${res.headers()['content-type']}`);
+    const m = await res.json();
+    expect(m.display === 'standalone' && m.start_url === './' && m.scope === './', 'Manifest unvollstaendig: ' + JSON.stringify(m).slice(0, 200));
+    for (const i of m.icons) expect((await page.request.get(new URL(i.src, link).href)).ok(), 'Icon fehlt: ' + i.src);
+    if (browser.browserType().name() === 'chromium') {
+        // Chromium holds the manifest back until someone asks; asking over CDP makes it fetch it (and run into the CSP, if that blocks it).
+        const r = await (await ctx.newCDPSession(page)).send('Page.getAppManifest');
+        expect(!r.errors?.length && r.data, 'Chromium meldet Manifest-Fehler: ' + JSON.stringify(r.errors));
+    }
+    await ctx.close();
+    return `${m.icons.length} Icons`;
+});
+await step('Offline: with the server gone the page still starts, and the generator works', async () => {
+    const { ctx, page } = await open('de-AT');
+    // "ready" never settles if the worker can't be installed (a CSP that blocks its fetches, say): don't wait for it without a limit
+    await page.evaluate(() => Promise.race([navigator.serviceWorker.ready, new Promise((_, no) => setTimeout(() => no(new Error('Service Worker wird nicht aktiv')), 15000))]))
+        .catch(async (e) => { throw new Error(`${e.message}; Registrierungen: ${JSON.stringify(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map((r) => [r.scope, r.installing?.state, r.waiting?.state, r.active?.state])))}; Konsole: ${problems.slice(-3).join(' | ')}`); });
+    await page.waitForFunction(async () => (await (await caches.open('kpnc-pass-v1')).keys()).length >= 8, null, { timeout: 15000 });
+    await page.reload(); await page.locator('#gen-preview').waitFor(); // from now on the worker controls the page
+    expect(await page.evaluate(() => !!navigator.serviceWorker.controller), 'Seite wird nicht vom Service Worker kontrolliert');
+    server.closeAllConnections(); await new Promise((r) => server.close(r));
+    try {
+        await page.reload(); await page.locator('#gen-preview').waitFor({ timeout: 10000 });
+        expect(await page.locator('h1').innerText() === 'Passwort-Generator', 'offline nicht der Titel der Seite');
+        const before = (await preview(page)).trim();
+        await page.locator('#gen-regen').click();
+        expect((await preview(page)).trim() !== before, 'offline erzeugt Neu erzeugen nichts');
+        const fresh = await ctx.newPage(); // a new tab (and an address with a query) also starts
+        await fresh.goto(base + '?pwa=1'); await fresh.locator('#gen-preview').waitFor({ timeout: 10000 });
+    } finally {
+        server = http.createServer(handler);
+        await new Promise((r) => server.listen(port, '127.0.0.1', r));
+    }
     await ctx.close();
 });
 await step('No requests to the outside, no CSP violations, no page errors', async () => {

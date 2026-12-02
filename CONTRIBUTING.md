@@ -48,4 +48,4 @@ The page starts with "Local file" until you pick something else, so it works as 
 
 ## Generator page
 
-`web-generator/` is the password generator on its own (`src/pass-main.js`, `src/pass.css`, built by `tools/build-pass.mjs`, tested by `npm run test:pass`). It shares `src/ui/generator-panel.js` with the app's generator dialog and has no network access of its own. Hosting both pages: [`docs/HOSTING.md`](docs/HOSTING.md).
+`web-generator/` is the password generator on its own (`src/pass-main.js`, `src/pass.css`, built by `tools/build-pass.mjs`, tested by `npm run test:pass`). It shares `src/ui/generator-panel.js` with the app's generator dialog and has no network access of its own (`connect-src 'none'`). It can be installed and starts offline: `web-generator/manifest.webmanifest` (committed) and the service worker `src/pass-sw.js`, which only keeps the page's own files. Hosting both pages: [`docs/HOSTING.md`](docs/HOSTING.md).

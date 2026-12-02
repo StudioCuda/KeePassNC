@@ -5,7 +5,7 @@
 | Folder | What it is |
 | --- | --- |
 | `web/` | The full app without Nextcloud. Opens a local `.kdbx` file by default, or one from Nextcloud/WebDAV (see `CONTRIBUTING.md`). |
-| `web-generator/` | Just the password generator. No sign-in, no network at all (`connect-src 'none'`). |
+| `web-generator/` | Just the password generator. No sign-in, and the page itself can't connect anywhere (`connect-src 'none'`). It can be installed as an app and starts offline: a service worker keeps the page's own files, nothing else. |
 
 Upload the folder's contents, not the folder itself, e.g. `web-generator/*` to `pass.example.org`. `index.html` is committed; the rest is build output.
 
@@ -15,10 +15,15 @@ Both pages carry a CSP in a `<meta>` tag, but `frame-ancestors` only works as a 
 
 ```apache
 # web-generator/
-Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 Header always set Referrer-Policy "no-referrer"
 Header always set X-Content-Type-Options "nosniff"
 Header always set Strict-Transport-Security "max-age=63072000"
+
+# The service worker keeps the page's own files for offline use, so it (and only it) may connect to its own origin
+<Files "sw.js">
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+</Files>
 ```
 
 ```apache

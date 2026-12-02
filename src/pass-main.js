@@ -58,3 +58,6 @@ function render() {
     g.start();
 }
 render();
+
+// Keep the page for offline use (sw.js: only its own files). Without a service worker (private window, old browser) the page works as before.
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

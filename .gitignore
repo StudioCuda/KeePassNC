@@ -13,6 +13,10 @@ web-generator/keepassnc.css
 web-generator/pass.css
 web-generator/icon.svg
 web-generator/apple-touch-icon.png
+web-generator/icon-192.png
+web-generator/icon-512.png
+web-generator/icon-maskable-512.png
+web-generator/sw.js
 nextcloud-app/keepassnc/js/
 nextcloud-app/keepassnc/css/
 nextcloud-app/keepassnc/COPYING
