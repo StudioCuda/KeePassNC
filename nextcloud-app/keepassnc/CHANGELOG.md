@@ -4,6 +4,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- The standalone password generator page can be installed as an app, too, and it starts without a connection: a small service worker keeps the page's own files. The page itself still can't connect anywhere.
+
 ## [1.3.3] - 2026-12-01
 
 ### Added

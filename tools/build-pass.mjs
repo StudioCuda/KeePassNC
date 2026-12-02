@@ -21,4 +21,6 @@ await build({
 });
 fs.copyFileSync(path.join(root, 'src/keepassnc.css'), path.join(out, 'keepassnc.css'));
 fs.copyFileSync(path.join(root, 'src/pass.css'), path.join(out, 'pass.css'));
-for (const f of ['icon.svg', 'apple-touch-icon.png']) fs.copyFileSync(path.join(root, 'web', f), path.join(out, f));
+for (const f of ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) fs.copyFileSync(path.join(root, 'web', f), path.join(out, f));
+// Service worker: the generator also starts without a connection (src/pass-sw.js)
+fs.copyFileSync(path.join(root, 'src/pass-sw.js'), path.join(out, 'sw.js'));

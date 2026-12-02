@@ -9,10 +9,15 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
 <IfModule mod_headers.c>
-Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 Header always set Referrer-Policy "no-referrer"
 Header always set X-Content-Type-Options "nosniff"
 Header always set Strict-Transport-Security "max-age=63072000"
+
+# The service worker fetches the page's own files to keep them for offline use, so it (and only it) may connect to its own origin.
+<Files "sw.js">
+    Header always set Content-Security-Policy "default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+</Files>
 </IfModule>
 
 # Reuse files for two hours, then ask the server again, so an update shows up the same day.
@@ -23,5 +28,8 @@ ExpiresDefault "access plus 2 hours"
 <IfModule mod_headers.c>
 Header set Cache-Control "public, max-age=7200, must-revalidate"
 </IfModule>
+
+# Browsers only treat the manifest as one with this type.
+AddType application/manifest+json .webmanifest
 
 Options -Indexes
