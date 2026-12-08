@@ -29,6 +29,22 @@ The "quantum-safe" badges elsewhere are about key exchange for sharing and sync.
 
 What matters is a long master password and decent Argon2 settings. The password is the weak spot against any attacker, quantum or not, and Argon2 with a good chunk of memory makes every guess expensive.
 
+### Crypto inventory
+
+What the app uses, and who decides it. Last checked in December 2026, after the NSA and CISA statements on post-quantum cryptography, which ask for exactly this kind of list. They are written for national security systems, but the exercise is cheap.
+
+| Where | What | Who decides |
+| --- | --- | --- |
+| KDBX file | AES-256 (default), ChaCha20 or Twofish; Argon2id, Argon2d or AES-KDF; SHA-256 and HMAC-SHA-256/512 inside the format | The KDBX format, through the kdbxweb library. Twofish and AES-KDF are only kept for files that already use them. |
+| Key file memory (`src/keyfile-store.js`) | Argon2id, then AES-256-GCM; with a server secret, HKDF-SHA-256 in between | KeePassNC |
+| TOTP codes | HMAC-SHA-1, -256 or -512, whatever the entry says | The TOTP standard and the entry. SHA-1 is only the fallback for entries that name nothing. |
+| Random values | `crypto.getRandomValues` (passwords, salts, IVs, keys) | The browser |
+| Public-key crypto | None in the app: no RSA, no elliptic curves, no key exchange of its own | n/a |
+| Transport | TLS between browser and server | Your server. TLS 1.3 with a hybrid post-quantum key exchange is its job, and current browsers already offer one. |
+| Releases | The Nextcloud App Store signature (RSA) | Nextcloud's signing scheme |
+
+Everything that quantum computers break is public-key, and the app uses none of it. The advisory's CNSA 2.0 list asks for SHA-384 or SHA-512 and AES-256. KDBX has SHA-256 built into its format, so that part isn't ours to change. We'll follow if the format moves, and until then the symmetric side stays as it is.
+
 ## Reviews
 
 Before 1.0.0, v0.18.1 went through two independent code reviews, one by DeepSeek V4.1 Flash and one by GPT-6 Luna, each with its own brief and without seeing the other's findings. Claude fixed what they found (#160 to #181), and a third model, Qwen3.8, then checked every finding against the code (2026-10-26, commit `f586fde`) and confirmed each one fixed or left as is on purpose. These are AI reviews, not an audit by people, and we don't pretend otherwise. The findings that mattered, all fixed:
