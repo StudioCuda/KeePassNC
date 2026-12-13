@@ -23,14 +23,14 @@
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.12",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "hash-wasm": "^4.13.0",
     "jsqr": "^1.4.0"
   },
   "devDependencies": {
-    "@nextcloud/files": "^4.1.0",
+    "@nextcloud/files": "^4.2.0",
     "@nextcloud/router": "^3.2.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2"
