@@ -28,11 +28,11 @@
     "jsqr": "^1.4.0"
   },
   "devDependencies": {
-    "@nextcloud/files": "^4.2.0",
+    "@nextcloud/files": "^4.2.1",
     "@nextcloud/router": "^3.2.0",
     "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
-    "playwright-core": "^1.65.2"
+    "playwright-core": "^1.66.0"
   }
 }
